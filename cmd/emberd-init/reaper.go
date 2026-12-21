@@ -89,35 +89,63 @@ func (r *childReaper) run(ctx context.Context, cmd *exec.Cmd) (exitCode int, lau
 	}
 	cmd.SysProcAttr.Setpgid = true
 
-	ch := make(chan syscall.WaitStatus, 1)
-
 	r.mu.Lock()
 	if err := cmd.Start(); err != nil {
 		r.mu.Unlock()
 		return -1, err
 	}
 	pid := cmd.Process.Pid
-	r.waiters[pid] = ch
+	ch := r.registerLocked(pid)
 	r.mu.Unlock()
 
-	// Wait for the reaper to collect the child, killing the group first if ctx
-	// fires. The kill turns into a SIGCHLD the reaper handles, so either branch
-	// ends with a status arriving on ch.
-	var ws syscall.WaitStatus
-	select {
-	case ws = <-ch:
-	case <-ctx.Done():
-		_ = syscall.Kill(-pid, syscall.SIGKILL)
-		ws = <-ch
-	}
+	ws := waitChild(ctx, pid, ch)
 
 	// The reaper already collected the child, so cmd.Wait's own wait fails with
 	// ECHILD — but it still joins the stdout/stderr copy goroutines and closes
 	// the pipes, which is the only reason we call it.
 	_ = cmd.Wait()
+	return exitStatus(ws), nil
+}
 
-	if ws.Signaled() {
-		return -1, nil
+// register makes the reaper deliver pid's exit status to the returned channel
+// instead of discarding it. The caller must know pid has not been reaped yet.
+func (r *childReaper) register(pid int) <-chan syscall.WaitStatus {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.registerLocked(pid)
+}
+
+func (r *childReaper) registerLocked(pid int) <-chan syscall.WaitStatus {
+	ch := make(chan syscall.WaitStatus, 1)
+	r.waiters[pid] = ch
+	return ch
+}
+
+// unregister gives up on pid's exit status; the reaper will discard it.
+func (r *childReaper) unregister(pid int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.waiters, pid)
+}
+
+// waitChild waits for the reaper to collect pid, killing its process group first
+// if ctx fires. The kill turns into a SIGCHLD the reaper handles, so either
+// branch ends with a status arriving on exited.
+func waitChild(ctx context.Context, pid int, exited <-chan syscall.WaitStatus) syscall.WaitStatus {
+	select {
+	case ws := <-exited:
+		return ws
+	case <-ctx.Done():
+		_ = syscall.Kill(-pid, syscall.SIGKILL)
+		return <-exited
 	}
-	return ws.ExitStatus(), nil
+}
+
+// exitStatus converts a wait status to an exit code, reporting a signaled exit
+// as -1 to match exec.ExitError.ExitCode().
+func exitStatus(ws syscall.WaitStatus) int {
+	if ws.Signaled() {
+		return -1
+	}
+	return ws.ExitStatus()
 }

@@ -44,7 +44,8 @@ Current coverage:
 - **`pkg/proto`:** framing round-trip, oversize-length rejection, and the
   `DialGuest` hybrid-vsock handshake against a fake host socket.
 - **`cmd/emberd-init`:** `runExec` for success, stdin, non-zero exit, and timeout
-  (runs against the host's `python3`).
+  (runs against the host's `python3`), and the warm Python process, including a
+  comparison of its output with a normally started `python3`.
 
 The Firecracker manager and the HTTP layer are exercised end-to-end via
 `scripts/emberctl.sh test` rather than unit tests (booting a real VM in a unit

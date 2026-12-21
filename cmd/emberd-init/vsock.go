@@ -15,9 +15,10 @@ import (
 type execHandler func(proto.ExecRequest) proto.ExecResult
 
 // serveVsock binds an AF_VSOCK listener on port and serves one ExecRequest /
-// ExecResult exchange per accepted connection. It blocks until the listener
-// fails.
-func serveVsock(port uint32, handle execHandler) error {
+// ExecResult exchange per accepted connection. After each connection closes it
+// calls idle, which can do background work without delaying the reply. It blocks
+// until the listener fails.
+func serveVsock(port uint32, handle execHandler, idle func()) error {
 	fd, err := unix.Socket(unix.AF_VSOCK, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
 	if err != nil {
 		return fmt.Errorf("create vsock socket: %w", err)
@@ -44,7 +45,10 @@ func serveVsock(port uint32, handle execHandler) error {
 			}
 			return fmt.Errorf("accept vsock: %w", err)
 		}
-		go serveConn(nfd, handle)
+		go func() {
+			serveConn(nfd, handle)
+			idle()
+		}()
 	}
 }
 

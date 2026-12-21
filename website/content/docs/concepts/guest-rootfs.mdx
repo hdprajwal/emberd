@@ -62,7 +62,9 @@ the same binary skip it):
    inherits any process a workload double-forks; the reaper `wait4`s them so they
    don't leak as zombies, while still letting `runExec` collect the interpreter's
    own exit code.
-10. Serve the vsock control plane.
+10. On Python packs, start the warm Python process that execs are
+    [forked from](/docs/concepts/sandbox-lifecycle#python-runs-are-forked-not-started).
+11. Serve the vsock control plane.
 
 ## Why switch_root and not pivot_root?
 
