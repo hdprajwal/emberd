@@ -18,7 +18,7 @@ type execHandler func(proto.ExecRequest) proto.ExecResult
 // ExecResult exchange per accepted connection. It blocks until the listener
 // fails.
 func serveVsock(port uint32, handle execHandler) error {
-	fd, err := unix.Socket(unix.AF_VSOCK, unix.SOCK_STREAM, 0)
+	fd, err := unix.Socket(unix.AF_VSOCK, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
 	if err != nil {
 		return fmt.Errorf("create vsock socket: %w", err)
 	}
@@ -36,7 +36,8 @@ func serveVsock(port uint32, handle execHandler) error {
 
 	log.Printf("emberd-init listening on vsock port %d", port)
 	for {
-		nfd, _, err := unix.Accept(fd)
+		// Close-on-exec keeps submitted code from inheriting the connection.
+		nfd, _, err := unix.Accept4(fd, unix.SOCK_CLOEXEC)
 		if err != nil {
 			if err == unix.EINTR {
 				continue
