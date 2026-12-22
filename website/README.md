@@ -9,8 +9,8 @@ sandboxing runtime. Built with [Next.js](https://nextjs.org) (App Router) and
 - Next.js 16 + React 19
 - Fumadocs (`fumadocs-ui`, `fumadocs-core`, `fumadocs-mdx`)
 - Tailwind CSS v4
-- Fonts: Schibsted Grotesk + JetBrains Mono on the landing; Inter for docs body
-- Dark theme by default (light/system still available in the toggle)
+- Fonts: Schibsted Grotesk (landing, docs headings), Inter (docs body), JetBrains Mono (code)
+- Theme follows the OS by default; the docs toggle overrides it, and the landing follows that choice
 
 ## Develop
 
@@ -29,11 +29,13 @@ pnpm types:check  # fumadocs-mdx + next typegen + tsc --noEmit
 
 | Path | What it is |
 | --- | --- |
-| `app/(home)/page.tsx` | Custom landing page (hero, terminal, stats, features). Not the Fumadocs `HomeLayout` — its own dark shell. |
-| `app/(home)/layout.tsx` | Landing shell: loads the display/mono fonts, renders the grid + glow + grain layers. |
+| `app/(home)/page.tsx` | Custom landing page. Not the Fumadocs `HomeLayout`. |
+| `app/(home)/layout.tsx` | Landing shell: the `.paper-landing` scope. |
+| `components/isolation-scene.tsx` | The landing's hero drawing: sandboxes as stacks of plates on one host. |
+| `components/diagrams.tsx` | The docs diagrams, used in MDX as `<Diagram name="…" alt="…" />`. |
 | `app/docs/layout.tsx` | Fumadocs `DocsLayout` plus the pre-alpha `Banner`. |
-| `app/layout.tsx` | Root layout. `RootProvider` sets the default theme to dark. |
-| `app/global.css` | Tailwind + Fumadocs preset, and all landing styles scoped under `.ember-landing`. |
+| `app/layout.tsx` | Root layout: fonts, default page title, `RootProvider` (theme). |
+| `app/global.css` | Tailwind + Fumadocs preset, docs accent and diagram colors, and all landing styles scoped under `.paper-landing`. |
 | `content/docs/*.mdx` | The documentation pages. |
 | `content/docs/meta.json` | Sidebar order and grouping. |
 | `lib/source.ts` | Fumadocs content source adapter. |
@@ -51,21 +53,24 @@ MDX/frontmatter schema lives in `source.config.ts`.
 
 ## Landing page
 
-The landing is a self-contained dark design — engineered-minimal with a single
-warm ember accent. Everything visual is scoped under the `.ember-landing` class
-in `app/global.css` (palette variables, the fixed grid/glow/grain layers,
-staggered load animation, focus rings), so it never leaks into the Fumadocs docs
-theme. Fonts are loaded per-route in `app/(home)/layout.tsx` via `next/font`.
+Ink on paper with one ember surface, in light and dark. Every landing style is
+scoped under `.paper-landing` in `app/global.css`, where `.dark` only swaps the
+color tokens, so nothing leaks into the docs theme.
+
+The performance figures on the page are copied from
+`content/docs/performance.mdx`. Update both when the benchmark is re-run.
 
 ## Logo & favicon
 
 The brand marks live in the repo-root `assets/` directory (source of truth). The
 site uses copies:
 
-- `public/logo.svg` — nav/header lockup (currently the split treatment)
+- `components/logo.tsx` — nav/header mark; its upper bars take the text color so it works in both themes
+- `public/logo.svg` — the static dark-surface version
 - `app/icon.svg` — browser-tab favicon (the ember tile)
 
-To swap the mark, copy a different file from `assets/` over those two.
+To swap the mark, copy a different file from `assets/` over the two SVGs and
+update the paths in `components/logo.tsx`.
 
 ## Pre-alpha banner
 

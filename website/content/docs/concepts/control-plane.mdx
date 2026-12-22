@@ -51,10 +51,9 @@ time** rather than with a buffered reader, so it can't accidentally consume byte
 of the guest's data stream that arrive right after the newline. It also bounds the
 dial (5s) and the handshake (10s) so a missing guest can't hang the caller.
 
-<img
-  src="/diagrams/emberd-vsock-handshake.svg"
+<Diagram
+  name="vsock-handshake"
   alt="Sequence: the host connects to the firecracker Unix socket and sends CONNECT 1024; the guest accepts and the host reads an OK ack; the host then sends a length-prefixed ExecRequest frame which the guest reads, and the guest writes back an ExecResult frame."
-  className="my-6 w-full"
 />
 
 The guest binds vsock port **1024** (`proto.GuestPort`).

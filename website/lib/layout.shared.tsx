@@ -1,4 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
+import { Logo } from '@/components/logo';
 import { appName, gitConfig } from './shared';
 
 export function baseOptions(): BaseLayoutProps {
@@ -7,8 +8,7 @@ export function baseOptions(): BaseLayoutProps {
       // JSX supported
       title: (
         <span className="inline-flex items-center gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={23} height={20} />
+          <Logo className="h-5 w-auto" />
           <span className="font-medium">{appName}</span>
         </span>
       ),

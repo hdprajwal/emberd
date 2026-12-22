@@ -21,7 +21,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
       data-copied={copied}
       className={
         label
-          ? 'copy-pill paper-mono'
+          ? 'copy-pill'
           : 't-mute transition-colors hover:text-[var(--ink)]'
       }
       onClick={() => {
