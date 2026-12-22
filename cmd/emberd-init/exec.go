@@ -21,7 +21,10 @@ import (
 // (host tests, manual runs). When set, the interpreter child is reaped by the
 // reaper rather than by os/exec, so a double-forked grandchild can't be mistaken
 // for it; when nil, the ordinary os/exec path is used.
-func runExec(ctx context.Context, reaper *childReaper, interpreter string, req proto.ExecRequest) proto.ExecResult {
+//
+// warm, when non-nil, runs the code without paying for interpreter startup. If it
+// is unavailable the interpreter is started as usual.
+func runExec(ctx context.Context, reaper *childReaper, warm *warmInterpreter, interpreter string, req proto.ExecRequest) proto.ExecResult {
 	start := time.Now()
 
 	if req.TimeoutMs > 0 {
@@ -46,13 +49,18 @@ func runExec(ctx context.Context, reaper *childReaper, interpreter string, req p
 		return proto.ExecResult{ExitCode: -1, Error: "close code file: " + err.Error(), DurationMs: ms, DurationUs: us}
 	}
 
-	cmd := exec.CommandContext(ctx, interpreter, f.Name())
-	cmd.Stdin = strings.NewReader(req.Stdin)
 	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	exitCode, launchErr := launchAndWait(ctx, reaper, cmd)
+	exitCode, launchErr := -1, errWarmUnavailable
+	if warm != nil {
+		exitCode, launchErr = warm.run(ctx, f.Name(), req.Stdin, &stdout, &stderr)
+	}
+	if errors.Is(launchErr, errWarmUnavailable) {
+		cmd := exec.CommandContext(ctx, interpreter, f.Name())
+		cmd.Stdin = strings.NewReader(req.Stdin)
+		cmd.Stdout = &stdout
+		cmd.Stderr = &stderr
+		exitCode, launchErr = launchAndWait(ctx, reaper, cmd)
+	}
 	ms, us := elapsed(start)
 	res := proto.ExecResult{
 		Stdout:     stdout.String(),

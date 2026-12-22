@@ -32,7 +32,7 @@ func TestReaperRunExitCodes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			res := runExec(context.Background(), r, "/bin/sh", proto.ExecRequest{Code: tc.code})
+			res := runExec(context.Background(), r, nil, "/bin/sh", proto.ExecRequest{Code: tc.code})
 			if res.Error != "" {
 				t.Fatalf("unexpected Error: %q", res.Error)
 			}
@@ -54,7 +54,7 @@ func TestReaperRunTimeout(t *testing.T) {
 	defer r.stop()
 
 	start := time.Now()
-	res := runExec(context.Background(), r, "/bin/sh", proto.ExecRequest{
+	res := runExec(context.Background(), r, nil, "/bin/sh", proto.ExecRequest{
 		Code:      "sleep 5",
 		TimeoutMs: 200,
 	})
@@ -82,7 +82,7 @@ func TestReaperReapsOrphan(t *testing.T) {
 
 	// The shell backgrounds a sleeper and prints its pid, then exits — orphaning
 	// the sleeper, which reparents to this process. $! is the background pid.
-	res := runExec(context.Background(), r, "/bin/sh", proto.ExecRequest{
+	res := runExec(context.Background(), r, nil, "/bin/sh", proto.ExecRequest{
 		Code: "sleep 0.5 & echo $!",
 	})
 	if res.ExitCode != 0 {

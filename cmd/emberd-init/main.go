@@ -31,6 +31,7 @@ func main() {
 	interp := *interpreter
 	isPID1 := os.Getpid() == 1
 	var reaper *childReaper
+	var warm *warmInterpreter
 	if isPID1 {
 		if err := bootstrapPID1(); err != nil {
 			log.Fatalf("guest bootstrap: %v", err)
@@ -44,6 +45,9 @@ func main() {
 		// still collecting interpreter exit codes ourselves.
 		reaper = newChildReaper()
 		reaper.start()
+		// Start Python once now; execs fork from it. The snapshot template's
+		// warm-up exec waits for it, so restored sandboxes wake with it ready.
+		warm = newWarmInterpreter(reaper, interp)
 	}
 
 	handle := func(req proto.ExecRequest) proto.ExecResult {
@@ -54,9 +58,14 @@ func main() {
 		if isPID1 {
 			maybeSyncClock(req.HostTimeUnixNano)
 		}
-		return runExec(context.Background(), reaper, interp, req)
+		return runExec(context.Background(), reaper, warm, interp, req)
 	}
-	if err := serveVsock(uint32(*port), handle); err != nil {
+	idle := func() {
+		if warm != nil {
+			warm.refill()
+		}
+	}
+	if err := serveVsock(uint32(*port), handle, idle); err != nil {
 		log.Fatalf("vsock server: %v", err)
 	}
 }

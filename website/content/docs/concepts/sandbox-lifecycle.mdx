@@ -73,6 +73,30 @@ populates `error`. See [the control plane](/docs/concepts/control-plane) for the
 wire details and [the guest rootfs](/docs/concepts/guest-rootfs) for how the
 interpreter runs.
 
+### Python runs are forked, not started
+
+Starting `python3` takes most of the time of a short exec, so on Python packs
+`emberd-init` does it once. It keeps a warm Python process that forks a child for
+each exec, and keeps one child forked ahead so a run rarely waits for the fork.
+Both are part of the template snapshot, so restored sandboxes wake with them
+already running.
+
+Each exec still gets its own process and a fresh `__main__`, so variables,
+imports, environment changes, and the working directory do not carry over. A few
+things differ from running `python3 file.py`:
+
+- **Preloaded modules.** `collections`, `datetime`, `functools`, `itertools`,
+  `json`, `math`, `random`, and `re` are already imported. A file in `/tmp` with
+  one of those names no longer shadows it.
+- **String hashing.** Sandboxes restored from the same snapshot share Python's
+  hash seed, so set ordering repeats between them. `random` is reseeded for every
+  run, and `os.urandom` and `uuid` are unaffected.
+- **Startup hooks.** `.pth` files and `sitecustomize` changes made by an exec are
+  not picked up by later ones.
+
+If the warm process is missing, for example because submitted code killed it, the
+exec starts `python3` normally and a replacement is started for the next one.
+
 ## Delete: tear it down
 
 `DELETE /sandboxes/{id}` → `Manager.Delete`:

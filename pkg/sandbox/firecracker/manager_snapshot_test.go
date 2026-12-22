@@ -662,7 +662,9 @@ func TestRestoreEntropyDiverges(t *testing.T) {
 	m := newIntegrationManager(t, nil)
 	ctx := context.Background()
 
-	const code = "import uuid; print(uuid.uuid4())"
+	// uuid4 reads the kernel RNG. random lives in the guest's warm Python process,
+	// whose state is in the snapshot, so it must reseed for each run.
+	const code = "import random, uuid; print(uuid.uuid4()); print(random.random())"
 	outputs := make([]string, 2)
 	for i := 0; i < 2; i++ {
 		v, err := m.restoreFromSnapshot(ctx, "python")
@@ -679,7 +681,7 @@ func TestRestoreEntropyDiverges(t *testing.T) {
 			t.Fatalf("exec %d exit code = %d, stderr=%q", i, res.ExitCode, res.Stderr)
 		}
 		outputs[i] = strings.TrimSpace(res.Stdout)
-		t.Logf("restore %d uuid: %s", i, outputs[i])
+		t.Logf("restore %d drew: %s", i, outputs[i])
 
 		if err := m.Delete(ctx, v.sb.ID); err != nil {
 			t.Fatalf("Delete %d: %v", i, err)
@@ -689,8 +691,11 @@ func TestRestoreEntropyDiverges(t *testing.T) {
 	if outputs[0] == "" {
 		t.Fatalf("empty uuid output")
 	}
-	if outputs[0] == outputs[1] {
-		t.Fatalf("two restores produced identical randomness %q; RNG did not reseed across restore (VMGenID/entropy hygiene broken)", outputs[0])
+	first, second := strings.Fields(outputs[0]), strings.Fields(outputs[1])
+	for i, source := range []string{"uuid.uuid4", "random.random"} {
+		if first[i] == second[i] {
+			t.Errorf("two restores drew identical %s %q; RNG did not reseed across restore (VMGenID/entropy hygiene broken)", source, first[i])
+		}
 	}
 }
 
