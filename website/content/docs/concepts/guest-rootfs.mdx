@@ -35,10 +35,9 @@ Writes land in the tmpfs upper; the squashfs is never touched and its pages are
 shareable across sandboxes. Reset semantics are trivial: the tmpfs dies with the
 VM.
 
-<img
-  src="/diagrams/emberd-overlay-root.svg"
+<Diagram
+  name="overlay-root"
   alt="The read-only squashfs (/dev/vda, lower layer) and a per-VM tmpfs (upper + work) are merged by overlayfs; switch_root makes the merged view the writable, per-VM, ephemeral root /."
-  className="my-6 w-full"
 />
 
 ## The boot sequence

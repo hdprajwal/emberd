@@ -112,10 +112,9 @@ inside the guest; the writable layer simply ceases to exist.
 
 ## State machine
 
-<img
-  src="/diagrams/emberd-sandbox-lifecycle.svg"
+<Diagram
+  name="sandbox-lifecycle"
   alt="State machine: POST /sandboxes moves from (none) to Running; POST /sandboxes/{id}/exec is a self-loop on Running (a round-trip over vsock); DELETE /sandboxes/{id} moves from Running to gone (VMM killed, work dir removed)."
-  className="my-6 w-full"
 />
 
 There is no "paused" or "stopped-but-kept" state in v0.1: a sandbox is either

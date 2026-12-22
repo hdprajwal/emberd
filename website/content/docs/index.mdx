@@ -52,10 +52,9 @@ untrusted code. The trade is that it's Linux + KVM only and needs a separate
 
 ## The 30-second mental model
 
-<img
-  src="/diagrams/emberd-overview.svg"
+<Diagram
+  name="overview"
   alt="A client sends HTTP to the emberd daemon on the host; the daemon drives one firecracker process per sandbox and reaches emberd-init inside the guest microVM over vsock, where code runs against an overlayfs root."
-  className="my-6 w-full"
 />
 
 - The **daemon** (`emberd`) owns the HTTP API and the lifecycle of each microVM.

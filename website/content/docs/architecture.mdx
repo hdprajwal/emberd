@@ -22,10 +22,9 @@ the contract between them explicit and small.
 
 ## How a request flows
 
-<img
-  src="/diagrams/emberd-request-flow.svg"
+<Diagram
+  name="request-flow"
   alt="The host daemon routes HTTP through api.Server to the Manager, which dispatches Create, Exec, or Delete. Create boots a microVM over KVM; Exec sends an ExecRequest over vsock to the guest's AF_VSOCK listener and runExec, which returns an ExecResult; Delete SIGTERMs the VMM, discarding the tmpfs."
-  className="my-6 w-full"
 />
 
 Each sandbox is exactly one `firecracker` process holding one microVM. The daemon
